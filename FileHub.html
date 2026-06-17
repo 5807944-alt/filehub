@@ -334,16 +334,31 @@ window.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('filters').style.display = 'flex';
         await loadFiles();
       } else {
-        // 권한 재요청 필요 — 안내 표시
+        // 권한 재요청 — 사용자 클릭 필요하므로 버튼으로 안내
         document.getElementById('content').innerHTML = `
           <div class="empty">
             <div class="empty-icon">🔒</div>
             <div class="empty-text">
               이전에 선택한 폴더: <b style="color:var(--gold2)">${escHtml(saved.name)}</b><br><br>
-              권한이 만료되었습니다.<br>
-              "폴더 선택" 버튼을 눌러 같은 폴더를 다시 선택해주세요.
+              권한을 다시 확인해야 합니다.
             </div>
+            <button class="btn gold" id="reauth-btn">권한 다시 허용</button>
           </div>`;
+        document.getElementById('reauth-btn').addEventListener('click', async () => {
+          try {
+            const p = await saved.requestPermission({ mode: 'read' });
+            if (p === 'granted') {
+              dirHandle = saved;
+              document.getElementById('folder-path').textContent = '📁 ' + saved.name;
+              document.getElementById('filters').style.display = 'flex';
+              await loadFiles();
+            } else {
+              showToast('권한이 거부되었습니다. "폴더 선택"으로 다시 선택해주세요.');
+            }
+          } catch (e) {
+            showToast('권한 요청 실패: ' + e.message);
+          }
+        });
       }
     } catch (e) {
       // ignore
